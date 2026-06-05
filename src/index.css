@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply font-sans bg-gray-50 text-gray-900 antialiased;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-serif;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-6 py-2.5 bg-gradient-to-r from-gold-500 to-gold-600 text-white font-medium rounded-lg hover:from-gold-600 hover:to-gold-700 transition-all shadow-lg shadow-gold-500/20 hover:shadow-gold-500/30;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-6 py-2.5 border-2 border-gold-500 text-gold-600 font-medium rounded-lg hover:bg-gold-50 transition-all;
+  }
+  .btn-dark {
+    @apply inline-flex items-center justify-center px-6 py-2.5 bg-art-accent text-white font-medium rounded-lg hover:bg-art-dark transition-all;
+  }
+  .card {
+    @apply bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl transition-shadow duration-300;
+  }
+  .input-field {
+    @apply w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 outline-none transition-all;
+  }
+  .section-title {
+    @apply text-3xl md:text-4xl font-bold text-art-accent mb-2;
+  }
+  .section-subtitle {
+    @apply text-gray-500 mb-10;
+  }
+  .badge {
+    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium;
+  }
+  .gradient-text {
+    @apply bg-gradient-to-r from-gold-500 via-gold-400 to-gold-600 bg-clip-text text-transparent;
+  }
+  .glass-card {
+    @apply bg-white/80 backdrop-blur-lg rounded-2xl border border-white/20 shadow-xl;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
