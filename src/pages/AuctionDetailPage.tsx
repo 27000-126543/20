@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   Gavel, Clock, Shield, Users, FileCheck, TrendingUp, AlertTriangle,
@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Progress } from '@/components/ui/Progress'
 import { Modal } from '@/components/ui/Modal'
 import { Card } from '@/components/ui/Card'
-import { countDown, formatPrice, formatDateTime, isCountdownEnd, cn, formatPriceShort } from '@/lib/utils'
+import { formatPrice, formatDateTime, cn, formatPriceShort, countDown, isCountdownEnd } from '@/lib/utils'
 import { showToast } from '@/components/ui/Toast'
 import type { Contract } from '@/types'
 import { generateId } from '@/lib/utils'
@@ -18,21 +18,14 @@ import { generateId } from '@/lib/utils'
 export default function AuctionDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { auctions, artworks, placeBid, currentUser, contracts, addArtwork } = useAppStore()
+  const { auctions, artworks, placeBid, currentUser, contracts, addArtwork, now } = useAppStore()
   const auction = auctions.find(a => a.id === id) || auctions[0]
   const artwork = artworks.find(a => a.id === auction.artworkId) || auction.artwork
   const [bidAmount, setBidAmount] = useState(auction.currentPrice + auction.incrementRule)
   const [imgIndex, setImgIndex] = useState(0)
-  const [timeLeft, setTimeLeft] = useState('')
+  const timeLeft = useMemo(() => countDown(auction.endTime), [auction.endTime, now])
   const [showContract, setShowContract] = useState(false)
   const [contract, setContract] = useState<Contract | null>(null)
-
-  useEffect(() => {
-    const update = () => setTimeLeft(countDown(auction.endTime))
-    update()
-    const timer = setInterval(update, 1000)
-    return () => clearInterval(timer)
-  }, [auction.endTime])
 
   useEffect(() => {
     setBidAmount(auction.currentPrice + auction.incrementRule)
@@ -45,7 +38,7 @@ export default function AuctionDetailPage() {
     if (ok) {
       showToast(`出价成功！¥${bidAmount.toLocaleString()}`, 'success')
       setBidAmount(bidAmount + auction.incrementRule)
-      const diff = new Date(auction.endTime).getTime() - Date.now()
+      const diff = new Date(auction.endTime).getTime() - now
       if (diff <= 300000 && diff > 0) {
         showToast('拍卖结束前5分钟出价，系统自动延时5分钟', 'info')
       }
@@ -70,7 +63,7 @@ export default function AuctionDetailPage() {
     showToast('已生成电子合同', 'success')
   }
 
-  const isUrgent = !isCountdownEnd(auction.endTime) && new Date(auction.endTime).getTime() - Date.now() < 300000
+  const isUrgent = !isCountdownEnd(auction.endTime) && new Date(auction.endTime).getTime() - now < 300000
 
   const statusColors = {
     '即将开始': 'info',

@@ -1,30 +1,37 @@
-import { useState, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Gavel, Users, Clock, TrendingUp, AlertCircle } from 'lucide-react'
 import type { Auction } from '@/types'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { countDown, formatPriceShort, isCountdownEnd, cn } from '@/lib/utils'
+import { formatPriceShort, cn } from '@/lib/utils'
 import { showToast } from '@/components/ui/Toast'
 import { useAppStore } from '@/store/useAppStore'
+import { parseISO, differenceInSeconds } from 'date-fns'
+
+function countDownWithNow(endTimeStr: string, now: number): string {
+  try {
+    const diff = differenceInSeconds(parseISO(endTimeStr), new Date(now))
+    if (diff <= 0) return '已结束'
+    const days = Math.floor(diff / 86400)
+    const hours = Math.floor((diff % 86400) / 3600)
+    const minutes = Math.floor((diff % 3600) / 60)
+    const seconds = diff % 60
+    if (days > 0) return `${days}天 ${hours}时 ${minutes}分`
+    if (hours > 0) return `${hours}时 ${minutes}分 ${seconds}秒`
+    if (minutes > 0) return `${minutes}分 ${seconds}秒`
+    return `${seconds}秒`
+  } catch {
+    return '--'
+  }
+}
 
 export function AuctionCard({ auction }: { auction: Auction }) {
   const navigate = useNavigate()
-  const { placeBid, currentUser } = useAppStore()
-  const [, forceUpdate] = useState(0)
+  const { placeBid, currentUser, now } = useAppStore()
   const [bidAmount, setBidAmount] = useState(auction.currentPrice + auction.incrementRule)
-  const [timeLeft, setTimeLeft] = useState('')
-
-  useEffect(() => {
-    const update = () => {
-      setTimeLeft(countDown(auction.endTime))
-      forceUpdate(n => n + 1)
-    }
-    update()
-    const timer = setInterval(update, 1000)
-    return () => clearInterval(timer)
-  }, [auction.endTime])
+  const timeLeft = useMemo(() => countDownWithNow(auction.endTime, now), [auction.endTime, now])
 
   const handleBid = (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -34,7 +41,8 @@ export function AuctionCard({ auction }: { auction: Auction }) {
     if (ok) {
       showToast(`出价成功！¥${bidAmount.toLocaleString()}`, 'success')
       setBidAmount(bidAmount + auction.incrementRule)
-      const isExtending = isCountdownEnd(new Date(new Date(auction.endTime).getTime() - 4 * 60000).toISOString())
+      const minsLeft = (new Date(auction.endTime).getTime() - now) / 60000
+      const isExtending = minsLeft <= 5 && minsLeft > 0
       if (isExtending) {
         showToast('拍卖结束前5分钟内出价，自动延时5分钟', 'info')
       }
@@ -49,7 +57,7 @@ export function AuctionCard({ auction }: { auction: Auction }) {
   } as const
 
   const isUrgent = () => {
-    const diff = new Date(auction.endTime).getTime() - Date.now()
+    const diff = new Date(auction.endTime).getTime() - now
     return diff > 0 && diff < 300000
   }
 

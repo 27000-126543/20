@@ -1,40 +1,57 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Palette, Mail, Lock, User, Eye, EyeOff, ShieldCheck } from 'lucide-react'
+import { useNavigate, useLocation } from 'react-router-dom'
+import { Palette, Mail, Lock, User, Eye, EyeOff } from 'lucide-react'
 import { useAppStore } from '@/store/useAppStore'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
-import { Badge } from '@/components/ui/Badge'
 import { showToast } from '@/components/ui/Toast'
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  const location = useLocation() as any
+  const from = location.state?.from?.pathname || '/'
   const { login, register } = useAppStore()
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [showPwd, setShowPwd] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [form, setForm] = useState({ username: '', email: '', password: '' })
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (mode === 'login') {
-      if (login(form.email, form.password)) {
-        showToast('登录成功，欢迎回来！', 'success')
-        navigate('/')
+    setLoading(true)
+    try {
+      if (mode === 'login') {
+        if (!form.email || !form.password) {
+          showToast('请输入邮箱和密码', 'warning')
+          return
+        }
+        const ok = await login(form.email, form.password)
+        if (ok) {
+          showToast('登录成功，欢迎回来！', 'success')
+          navigate(from, { replace: true })
+        } else {
+          showToast('账号或密码错误', 'error')
+        }
       } else {
-        showToast('账号或密码错误', 'error')
+        if (!form.username || !form.email || !form.password) {
+          showToast('请填写完整信息', 'warning')
+          return
+        }
+        if (form.password.length < 6) {
+          showToast('密码至少需要6位', 'warning')
+          return
+        }
+        const ok = await register(form.username, form.email, form.password)
+        if (ok) {
+          showToast('注册成功，已自动登录', 'success')
+          navigate(from, { replace: true })
+        } else {
+          showToast('该邮箱已被注册', 'error')
+        }
       }
-    } else {
-      if (!form.username || !form.email || !form.password) {
-        showToast('请填写完整信息', 'warning')
-        return
-      }
-      if (register(form.username, form.email, form.password)) {
-        showToast('注册成功，已自动登录', 'success')
-        navigate('/')
-      } else {
-        showToast('该邮箱已被注册', 'error')
-      }
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -93,7 +110,7 @@ export default function LoginPage() {
             <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <Input
               type={showPwd ? 'text' : 'password'}
-              placeholder="密码"
+              placeholder="密码（演示用户密码为 123456）"
               value={form.password}
               onChange={e => setForm({ ...form, password: e.target.value })}
               className="pl-10 pr-10"
@@ -104,28 +121,18 @@ export default function LoginPage() {
           </div>
 
           {mode === 'login' && (
-            <div className="flex justify-end">
-              <button type="button" className="text-sm text-gold-600 hover:underline">忘记密码？</button>
+            <div className="text-xs text-gray-400 space-y-1 p-3 bg-gray-50 rounded-lg">
+              <p>演示账号（密码均为 123456）：</p>
+              <p>• 金卡会员：wang@example.com</p>
+              <p>• 钻石会员：li@example.com</p>
+              <p>• 银卡会员：zhang@example.com</p>
             </div>
           )}
 
-          <Button type="submit" className="w-full" size="lg">
-            {mode === 'login' ? '立即登录' : '创建账号'}
+          <Button type="submit" className="w-full" size="lg" disabled={loading}>
+            {loading ? '处理中...' : (mode === 'login' ? '立即登录' : '创建账号')}
           </Button>
         </form>
-
-        <div className="mt-6 pt-6 border-t border-gray-100 text-center">
-          <Badge variant="gold" className="mb-3">
-            <ShieldCheck size={12} className="mr-1" />
-            演示模式
-          </Badge>
-          <p className="text-xs text-gray-400">
-            您已进入演示模式，默认已登录账号：收藏家老王（金卡会员）
-          </p>
-          <Button variant="secondary" size="sm" className="mt-3" onClick={() => navigate('/')}>
-            以游客身份浏览
-          </Button>
-        </div>
       </Card>
     </div>
   )

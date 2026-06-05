@@ -12,7 +12,6 @@ import { Badge } from '@/components/ui/Badge'
 import { Progress } from '@/components/ui/Progress'
 import { Modal } from '@/components/ui/Modal'
 import { formatPriceShort, cn, formatDate } from '@/lib/utils'
-import { mockCollectionReport } from '@/data/mockData'
 import { showToast } from '@/components/ui/Toast'
 import {
   PieChart as RePie, Pie, Cell, ResponsiveContainer, Tooltip,
@@ -24,13 +23,13 @@ const COLORS = ['#eab308', '#ca9604', '#a17403', '#7a5604', '#64460a', '#563b0f'
 
 export default function CollectionPage() {
   const navigate = useNavigate()
-  const { collections, currentUser } = useAppStore()
+  const { collections, currentUser, getCollectionReport } = useAppStore()
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [tab, setTab] = useState<'items' | 'report'>('items')
   const [filterCategory, setFilterCategory] = useState('')
   const [selectedItem, setSelectedItem] = useState<CollectionItem | null>(null)
 
-  const report = mockCollectionReport
+  const report = getCollectionReport()
   const categories = [...new Set(collections.map(c => c.artwork.category))]
 
   const filtered = collections.filter(c => !filterCategory || c.artwork.category === filterCategory)

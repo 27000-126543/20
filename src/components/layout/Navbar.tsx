@@ -7,7 +7,6 @@ import {
 import { useAppStore } from '@/store/useAppStore'
 import { Badge } from '@/components/ui/Badge'
 import { cn, memberColor } from '@/lib/utils'
-import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 
 export function Navbar() {
@@ -17,7 +16,6 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [notifyOpen, setNotifyOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
-  const [showLogin, setShowLogin] = useState(false)
   const unreadCount = notifications.filter(n => !n.read).length
 
   const navLinks = [
@@ -146,7 +144,7 @@ export function Navbar() {
                   )}
                 </div>
               ) : (
-                <Button onClick={() => setShowLogin(true)} size="sm">登录</Button>
+                <Button onClick={() => navigate('/login')} size="sm">登录</Button>
               )}
 
               <button
@@ -222,11 +220,6 @@ export function Navbar() {
           </div>
         </div>
       )}
-
-      <Modal open={showLogin} onClose={() => setShowLogin(false)} title="欢迎登录 ArtVault" size="sm">
-        <p className="text-gray-500 text-sm mb-4">您已进入演示模式，默认已登录账号：收藏家老王（金卡会员）</p>
-        <Button onClick={() => setShowLogin(false)} className="w-full">继续浏览</Button>
-      </Modal>
     </>
   )
 }

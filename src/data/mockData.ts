@@ -8,8 +8,8 @@ import { generateId, randomInRange, pickRandom } from '@/lib/utils'
 const img = (seed: string) =>
   `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(seed)}&image_size=square`
 
-const categories = ['中国书画', '油画', '瓷器', '玉器', '青铜器', '雕塑', '珠宝', '古籍善本', '家具', '钱币邮票']
-const eras = ['唐代', '宋代', '元代', '明代', '清代', '民国', '近现代', '当代']
+export const categories = ['中国书画', '油画', '瓷器', '玉器', '青铜器', '雕塑', '珠宝', '古籍善本', '家具', '钱币邮票']
+export const eras = ['唐代', '宋代', '元代', '明代', '清代', '民国', '近现代', '当代']
 
 const authors = [
   '齐白石', '张大千', '徐悲鸿', '吴冠中', '潘天寿', '傅抱石', '李可染', '黄宾虹',
@@ -20,6 +20,7 @@ const authors = [
 export const mockUsers: User[] = [
   {
     id: 'u1', username: '收藏家老王', email: 'wang@example.com',
+    passwordHash: '',
     avatar: 'https://i.pravatar.cc/100?img=12', phone: '138****8888', realName: '王建国',
     memberLevel: '金卡', totalTradeAmount: 8650000, collectionCount: 42,
     upgradeProgress: 72, nextLevel: '钻石', freeAuthCount: 5,
@@ -27,6 +28,7 @@ export const mockUsers: User[] = [
   },
   {
     id: 'u2', username: '艺术女神', email: 'li@example.com',
+    passwordHash: '',
     avatar: 'https://i.pravatar.cc/100?img=5', phone: '139****6666', realName: '李美华',
     memberLevel: '钻石', totalTradeAmount: 28800000, collectionCount: 156,
     upgradeProgress: 100, nextLevel: null, freeAuthCount: 99,
@@ -34,6 +36,7 @@ export const mockUsers: User[] = [
   },
   {
     id: 'u3', username: '新手收藏家', email: 'zhang@example.com',
+    passwordHash: '',
     avatar: 'https://i.pravatar.cc/100?img=33', phone: '137****5555', realName: '张小明',
     memberLevel: '银卡', totalTradeAmount: 320000, collectionCount: 8,
     upgradeProgress: 35, nextLevel: '金卡', freeAuthCount: 2,
@@ -400,4 +403,4 @@ export const mockMonthlyReport: MonthlyReport = {
   insuranceDetails: { total: 486, paid: 456, pending: 26, amount: 8980000 }
 }
 
-export { categories, eras, authors }
+export const authorsList = authors

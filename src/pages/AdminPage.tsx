@@ -14,31 +14,26 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   BarChart, Bar, PieChart as RePie, Pie, Cell, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, AreaChart, Area
 } from 'recharts'
-import { mockDashboard, mockPrediction, mockMonthlyReport, categories } from '@/data/mockData'
-import { formatPriceShort, exportToCSV, cn } from '@/lib/utils'
+import { categories } from '@/data/mockData'
+import { formatPriceShort, cn } from '@/lib/utils'
 import { showToast } from '@/components/ui/Toast'
 
 const COLORS = ['#eab308', '#ca9604', '#a17403', '#7a5604', '#64460a', '#563b0f', '#d97706', '#b45309', '#92400e', '#78350f']
 
 export default function AdminPage() {
+  const { getDashboardStats, getPrediction, getMonthlyReport, exportMonthlyReportCSV } = useAppStore()
   const [tab, setTab] = useState<'overview' | 'prediction' | 'report'>('overview')
   const [timeRange, setTimeRange] = useState('30d')
   const [categoryFilter, setCategoryFilter] = useState('')
 
   const handleExport = () => {
-    const data = mockMonthlyReport.categoryStats.map(s => ({
-      品类: s.category,
-      成交量: s.volume,
-      成交额: s.revenue,
-      均价: s.avgPrice,
-    }))
-    exportToCSV(data, `月度运营报表_${mockMonthlyReport.month}.csv`)
+    exportMonthlyReportCSV()
     showToast('报表导出成功', 'success')
   }
 
-  const d = mockDashboard
-  const p = mockPrediction
-  const r = mockMonthlyReport
+  const d = getDashboardStats()
+  const p = getPrediction()
+  const r = getMonthlyReport()
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">

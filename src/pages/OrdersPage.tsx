@@ -21,7 +21,7 @@ export default function OrdersPage() {
 
   const handlePay = (method: string) => {
     if (currentPayment) {
-      payOrder(currentPayment.id)
+      payOrder(currentPayment.id, method)
       showToast(`支付成功！已通过${method}完成支付`, 'success')
       setShowPay(false)
     }

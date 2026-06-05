@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Upload as UploadIcon, Sparkles, Camera, ImagePlus, ShieldCheck, Loader2, Users, TrendingUp } from 'lucide-react'
+import { useState, useRef } from 'react'
+import { Upload as UploadIcon, Sparkles, Camera, ImagePlus, ShieldCheck, Loader2, Users, TrendingUp, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAppStore } from '@/store/useAppStore'
 import { Button } from '@/components/ui/Button'
@@ -7,18 +7,15 @@ import { Input, Textarea, Select } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Progress } from '@/components/ui/Progress'
-import { Modal } from '@/components/ui/Modal'
-import { categories, eras, authors } from '@/data/mockData'
+import { categories, eras } from '@/data/mockData'
 import { showToast } from '@/components/ui/Toast'
-import { formatPriceShort, randomInRange } from '@/lib/utils'
+import { formatPriceShort, randomInRange, fileToDataUrl, authenticateArtwork } from '@/lib/utils'
 import type { Artwork } from '@/types'
-
-const img = (seed: string) =>
-  `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(seed)}&image_size=square`
 
 export default function UploadPage() {
   const navigate = useNavigate()
-  const { addArtwork, currentUser } = useAppStore()
+  const { addArtwork, currentUser, addCollectionCount } = useAppStore()
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<'form' | 'analyzing' | 'result'>('form')
   const [form, setForm] = useState({
     title: '', author: '', era: '', category: '',
@@ -29,22 +26,33 @@ export default function UploadPage() {
   const [result, setResult] = useState<Artwork | null>(null)
   const [progress, setProgress] = useState(0)
 
-  const handleImageUpload = () => {
-    if (!form.title) {
-      showToast('请先填写作品名称', 'warning')
-      return
-    }
-    const seed = `艺术品 ${form.title} ${Date.now()}`
-    const newImages = [
-      img(`${seed} 主图 高清`),
-      img(`${seed} 细节图 特写`),
-      img(`${seed} 背面 落款`),
-    ]
-    setImages(newImages)
-    showToast('图片上传成功，正在预处理...', 'success')
+  const triggerFileInput = () => {
+    fileInputRef.current?.click()
   }
 
-  const handleAnalyze = () => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || [])
+    if (files.length === 0) return
+    if (images.length + files.length > 4) {
+      showToast('最多上传4张图片', 'warning')
+      return
+    }
+    try {
+      const urls = await Promise.all(files.slice(0, 4 - images.length).map(f => fileToDataUrl(f)))
+      setImages(prev => [...prev, ...urls])
+      showToast(`成功上传 ${urls.length} 张图片`, 'success')
+    } catch {
+      showToast('图片上传失败', 'error')
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const removeImage = (idx: number) => {
+    setImages(images.filter((_, i) => i !== idx))
+  }
+
+  const handleAnalyze = async () => {
     if (!form.title || !form.author || !form.era || !form.category) {
       showToast('请填写完整基本信息', 'warning'); return
     }
@@ -53,45 +61,53 @@ export default function UploadPage() {
     }
     setStep('analyzing')
     setProgress(0)
-    const timer = setInterval(() => {
-      setProgress(p => {
-        if (p >= 100) {
-          clearInterval(timer)
-          const score = randomInRange(75, 98)
-          const min = randomInRange(100000, 5000000)
-          const max = Math.floor(min * randomInRange(130, 180) / 100)
-          const artwork: Artwork = {
-            id: '', title: form.title, author: form.author, era: form.era,
-            category: form.category, description: form.description || '用户上传的艺术品',
-            images, dimensions: form.dimensions || `${randomInRange(30, 150)} × ${randomInRange(30, 100)} cm`,
-            material: form.material || '纸本设色', condition: form.condition,
-            provenance: form.provenance, authenticityScore: score,
-            authenticityResult: score >= 90 ? '真品' : score >= 75 ? '存疑' : '赝品',
-            estimatedValueMin: min, estimatedValueMax: max,
-            ownerId: currentUser?.id || 'u1', ownerName: currentUser?.username || '收藏家老王',
-            createdAt: new Date().toISOString(), isAuctioning: false,
-            recommendedBuyers: Array.from({ length: 3 }, (_, i) => ({
-              id: `b${i}`,
-              name: ['雅集轩主人', '墨韵阁', '藏珍楼', '静心斋', '博古堂'][i],
-              avatar: `https://i.pravatar.cc/100?img=${30 + i}`,
-              matchScore: randomInRange(75, 98),
-              interestCategories: [form.category, categories[(categories.indexOf(form.category) + 2) % categories.length]],
-              budget: `¥${randomInRange(100, 5000)}万+`,
-              pastPurchases: randomInRange(10, 150),
-            })),
-          }
-          setResult(artwork)
-          setStep('result')
-          return 100
-        }
-        return p + 4
+    const progTimer = setInterval(() => {
+      setProgress(p => p >= 90 ? p : p + 3)
+    }, 100)
+    try {
+      const auth = await authenticateArtwork(images[0], {
+        title: form.title,
+        author: form.author,
+        era: form.era,
+        category: form.category,
       })
-    }, 80)
+      clearInterval(progTimer)
+      setProgress(100)
+      const artwork: Artwork = {
+        id: '', title: form.title, author: form.author, era: form.era,
+        category: form.category, description: form.description || '用户上传的艺术品',
+        images, dimensions: form.dimensions || `${randomInRange(30, 150)} × ${randomInRange(30, 100)} cm`,
+        material: form.material || '纸本设色', condition: form.condition,
+        provenance: form.provenance, authenticityScore: auth.score,
+        authenticityResult: auth.result,
+        estimatedValueMin: auth.minValue, estimatedValueMax: auth.maxValue,
+        ownerId: currentUser?.id || 'u1', ownerName: currentUser?.username || '收藏家老王',
+        createdAt: new Date().toISOString(), isAuctioning: false,
+        recommendedBuyers: Array.from({ length: 3 }, (_, i) => ({
+          id: `b${i}`,
+          name: ['雅集轩主人', '墨韵阁', '藏珍楼', '静心斋', '博古堂'][i],
+          avatar: `https://i.pravatar.cc/100?img=${30 + i}`,
+          matchScore: randomInRange(75, 98),
+          interestCategories: [form.category, categories[(categories.indexOf(form.category) + 2) % categories.length]],
+          budget: `¥${randomInRange(100, 5000)}万+`,
+          pastPurchases: randomInRange(10, 150),
+        })),
+      }
+      setTimeout(() => {
+        setResult(artwork)
+        setStep('result')
+      }, 300)
+    } catch (err) {
+      clearInterval(progTimer)
+      showToast('AI鉴定失败，请重试', 'error')
+      setStep('form')
+    }
   }
 
   const handleSave = (toAuction: boolean) => {
     if (result) {
       addArtwork(result)
+      addCollectionCount(1)
       showToast('艺术品已保存到收藏库', 'success')
       navigate(toAuction ? '/auctions' : '/collection')
     }
@@ -125,12 +141,21 @@ export default function UploadPage() {
         ))}
       </div>
 
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        onChange={handleFileChange}
+        className="hidden"
+      />
+
       {step === 'form' && (
         <Card className="p-6 md:p-8">
           <div className="mb-6">
             <label className="block text-sm font-medium text-gray-700 mb-3">
               上传作品照片 <span className="text-red-500">*</span>
-              <span className="ml-2 text-gray-400 font-normal">建议上传正面、细节、落款多张</span>
+              <span className="ml-2 text-gray-400 font-normal">建议上传正面、细节、落款多张（最多4张）</span>
             </label>
             <div className="grid grid-cols-4 gap-3">
               {[0, 1, 2, 3].map(i => (
@@ -138,14 +163,16 @@ export default function UploadPage() {
                   <div key={i} className="relative aspect-square rounded-xl overflow-hidden border-2 border-gold-200">
                     <img src={images[i]} alt="" className="w-full h-full object-cover" />
                     <button
-                      onClick={() => setImages(images.filter((_, idx) => idx !== i))}
-                      className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white text-xs"
-                    >×</button>
+                      onClick={() => removeImage(i)}
+                      className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white text-xs flex items-center justify-center"
+                    >
+                      <X size={14} />
+                    </button>
                   </div>
                 ) : (
                   <button
                     key={i}
-                    onClick={handleImageUpload}
+                    onClick={triggerFileInput}
                     className="aspect-square rounded-xl border-2 border-dashed border-gray-300 hover:border-gold-400 bg-gray-50 hover:bg-gold-50/50 flex flex-col items-center justify-center gap-2 text-gray-400 hover:text-gold-500 transition-all"
                   >
                     <Camera size={28} />
@@ -154,6 +181,9 @@ export default function UploadPage() {
                 )
               ))}
             </div>
+            {images.length > 0 && (
+              <p className="text-xs text-gray-400 mt-2">已上传 {images.length}/4 张图片</p>
+            )}
           </div>
 
           <div className="grid md:grid-cols-2 gap-4 mb-4">
